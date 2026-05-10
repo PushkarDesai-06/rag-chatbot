@@ -9,6 +9,7 @@ interface Props {
   onSelect: (id: string) => void;
   onCreate: () => void;
   onDelete: (id: string) => void;
+  onClose?: () => void;
   systemPrompt: string;
   onSystemPromptChange: (v: string) => void;
 }
@@ -31,6 +32,7 @@ export default function Sidebar({
   onSelect,
   onCreate,
   onDelete,
+  onClose,
   systemPrompt,
   onSystemPromptChange,
 }: Props) {
@@ -42,25 +44,26 @@ export default function Sidebar({
   return (
     <aside className="w-64 shrink-0 flex flex-col h-screen bg-zinc-900 border-r border-zinc-800">
       {/* Logo */}
-      <div className="flex items-center gap-2.5 px-4 py-4 border-b border-zinc-800">
-        <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-purple-600 shrink-0">
-          <svg
-            className="w-3.5 h-3.5 text-white"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2.5}
-              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0120 9.414V19a2 2 0 01-2 2z"
-            />
-          </svg>
+      <div className="flex items-center justify-between gap-2.5 px-4 py-4 border-b border-zinc-800">
+        <div className="flex items-center gap-2.5">
+          <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-purple-600 shrink-0">
+            <svg className="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5}
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0120 9.414V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <span className="text-sm font-semibold text-zinc-100 tracking-tight">NotebookRAG</span>
         </div>
-        <span className="text-sm font-semibold text-zinc-100 tracking-tight">
-          NotebookRAG
-        </span>
+        {/* Close button — visible on mobile only */}
+        <button
+          onClick={onClose}
+          className="md:hidden p-1 rounded-md text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800 transition-colors"
+          aria-label="Close sidebar"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </div>
 
       {/* New Chat */}
