@@ -33,12 +33,9 @@ export default function Home() {
 
     const userMsg = { role: 'user' as const, content: question };
     const assistantPlaceholder = { role: 'assistant' as const, content: '', sources: [] as SourceChunk[] };
-    // Snapshot the message history now; used as the stable base for all updates.
     const baseMessages = activeChat.messages ?? [];
     const withUser = [...baseMessages, userMsg];
 
-    // Single update: show user bubble + empty assistant bubble immediately,
-    // and set the chat title in the same call to avoid stale-closure overwrite.
     updateActiveChat({
       messages: [...withUser, assistantPlaceholder],
       ...(activeChat.title === 'New Chat' ? { title: question.slice(0, 40) } : {}),
