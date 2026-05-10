@@ -56,10 +56,10 @@ export default function ChatWindow({ messages, onSend, isDisabled, isSending }: 
                     msg.content ? (
                       <ReactMarkdown>{msg.content}</ReactMarkdown>
                     ) : (
-                      <span className="inline-flex gap-1 items-center text-zinc-500">
-                        <span className="animate-bounce delay-0">·</span>
-                        <span className="animate-bounce delay-75">·</span>
-                        <span className="animate-bounce delay-150">·</span>
+                      <span className="inline-flex gap-1.5 items-center h-5">
+                        <span className="w-2 h-2 rounded-full bg-zinc-500 animate-bounce [animation-delay:0ms]" />
+                        <span className="w-2 h-2 rounded-full bg-zinc-500 animate-bounce [animation-delay:150ms]" />
+                        <span className="w-2 h-2 rounded-full bg-zinc-500 animate-bounce [animation-delay:300ms]" />
                       </span>
                     )
                   ) : (

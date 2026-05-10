@@ -56,11 +56,15 @@ export function useChats() {
 
   function updateActiveChat(updates: Partial<Omit<StoredChat, 'id'>>) {
     if (!activeChatId) return;
-    const updated = chats.map((c) =>
-      c.id === activeChatId ? { ...c, ...updates } : c
-    );
-    setChats(updated);
-    persist(updated);
+    // Functional update so rapid sequential calls each see the latest state,
+    // not the stale closure snapshot.
+    setChats((prev) => {
+      const updated = prev.map((c) =>
+        c.id === activeChatId ? { ...c, ...updates } : c
+      );
+      persist(updated);
+      return updated;
+    });
   }
 
   function setMessages(messages: ChatMessage[]) {

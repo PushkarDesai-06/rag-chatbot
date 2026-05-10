@@ -29,17 +29,20 @@ export default function Home() {
 
   async function handleAsk(question: string) {
     if (!activeChat?.doc) return;
-    if (!ensureActiveChat()) return;
     setIsSending(true);
 
     const userMsg = { role: 'user' as const, content: question };
-    const assistantMsg = { role: 'assistant' as const, content: '', sources: [] };
-    const next = [...(activeChat.messages ?? []), userMsg, assistantMsg];
-    updateActiveChat({ messages: next });
+    const assistantPlaceholder = { role: 'assistant' as const, content: '', sources: [] as SourceChunk[] };
+    // Snapshot the message history now; used as the stable base for all updates.
+    const baseMessages = activeChat.messages ?? [];
+    const withUser = [...baseMessages, userMsg];
 
-    if (activeChat.title === 'New Chat') {
-      updateActiveChat({ title: question.slice(0, 40) });
-    }
+    // Single update: show user bubble + empty assistant bubble immediately,
+    // and set the chat title in the same call to avoid stale-closure overwrite.
+    updateActiveChat({
+      messages: [...withUser, assistantPlaceholder],
+      ...(activeChat.title === 'New Chat' ? { title: question.slice(0, 40) } : {}),
+    });
 
     try {
       const res = await fetch('/api/chat', {
@@ -55,7 +58,7 @@ export default function Home() {
       if (!res.ok) {
         const data = await res.json() as { error?: string };
         updateActiveChat({
-          messages: [...next.slice(0, -1), { role: 'assistant', content: data.error ?? 'Something went wrong.' }],
+          messages: [...withUser, { role: 'assistant', content: data.error ?? 'Something went wrong.' }],
         });
         return;
       }
@@ -73,12 +76,12 @@ export default function Home() {
         if (done) break;
         accumulated += decoder.decode(value, { stream: true });
         updateActiveChat({
-          messages: [...next.slice(0, -1), { role: 'assistant', content: accumulated, sources }],
+          messages: [...withUser, { role: 'assistant', content: accumulated, sources }],
         });
       }
     } catch {
       updateActiveChat({
-        messages: [...next.slice(0, -1), { role: 'assistant', content: 'Network error. Please try again.' }],
+        messages: [...withUser, { role: 'assistant', content: 'Network error. Please try again.' }],
       });
     } finally {
       setIsSending(false);
