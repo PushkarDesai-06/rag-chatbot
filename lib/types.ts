@@ -22,3 +22,11 @@ export interface ChatMessage {
   content: string;
   sources?: SourceChunk[];
 }
+
+export interface StoredChat {
+  id: string;
+  title: string;
+  createdAt: number;
+  doc: { documentId: string; filename: string; chunkCount: number } | null;
+  messages: ChatMessage[];
+}

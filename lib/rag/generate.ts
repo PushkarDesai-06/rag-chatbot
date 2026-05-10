@@ -11,29 +11,32 @@ function client(): OpenAI {
   return _client;
 }
 
-function buildSystemPrompt(sources: SourceChunk[]): string {
+function buildSystemPrompt(sources: SourceChunk[], userSystemPrompt?: string): string {
   const excerpts = sources
     .map((s, i) => `[Excerpt ${i + 1}]:\n${s.text}`)
     .join("\n\n");
 
-  return `You are a document assistant. Answer questions solely based on the document excerpts provided below.
+  const base = `You are a document assistant. Answer questions solely based on the document excerpts provided below.
 If the answer cannot be found in the excerpts, say exactly: "I don't know based on the document."
 Do not use any outside knowledge — only what is in the excerpts.
 
 Document excerpts:
 ${excerpts}`;
+
+  return userSystemPrompt ? `${userSystemPrompt}\n\n${base}` : base;
 }
 
 export async function generateStream(
   question: string,
   sources: SourceChunk[],
+  systemPrompt?: string,
 ): Promise<ReadableStream<Uint8Array>> {
   const stream = await client().chat.completions.create({
     model: 'meta/llama-3.2-3b-instruct',
     temperature: 0.1,
     stream: true,
     messages: [
-      { role: "system", content: buildSystemPrompt(sources) },
+      { role: "system", content: buildSystemPrompt(sources, systemPrompt) },
       { role: "user", content: question },
     ],
   });

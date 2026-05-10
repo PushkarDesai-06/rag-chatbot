@@ -4,8 +4,12 @@ import { generateStream } from '@/lib/rag/generate';
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json() as { question?: string; documentId?: string };
-    const { question, documentId } = body;
+    const body = await request.json() as {
+      question?: string;
+      documentId?: string;
+      systemPrompt?: string;
+    };
+    const { question, documentId, systemPrompt } = body;
 
     if (!question?.trim()) {
       return Response.json({ error: 'Question is required.' }, { status: 400 });
@@ -21,13 +25,8 @@ export async function POST(request: Request) {
       return Response.json({ error: 'No relevant content found in the document.' }, { status: 404 });
     }
 
-    // Truncate source text in header to stay well within HTTP header limits
-    const sourcesForHeader = sources.map((s) => ({
-      ...s,
-      text: s.text.slice(0, 300),
-    }));
-
-    const stream = await generateStream(question, sources);
+    const sourcesForHeader = sources.map((s) => ({ ...s, text: s.text.slice(0, 300) }));
+    const stream = await generateStream(question, sources, systemPrompt);
 
     return new Response(stream, {
       headers: {

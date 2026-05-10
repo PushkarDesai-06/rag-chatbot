@@ -62,7 +62,7 @@ export default function FileUpload({ onUpload, isUploading, setIsUploading }: Pr
         className={[
           'w-full rounded-xl border-2 border-dashed p-8 text-center transition-colors cursor-pointer',
           isDragging
-            ? 'border-indigo-400 bg-indigo-950/40'
+            ? 'border-purple-400 bg-purple-950/40'
             : 'border-zinc-700 bg-zinc-900 hover:border-zinc-500 hover:bg-zinc-800',
           isUploading ? 'opacity-60 cursor-not-allowed' : '',
         ].join(' ')}

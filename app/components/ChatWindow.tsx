@@ -48,7 +48,7 @@ export default function ChatWindow({ messages, onSend, isDisabled, isSending }: 
                   className={[
                     'rounded-2xl px-4 py-2.5 text-sm leading-relaxed',
                     msg.role === 'user'
-                      ? 'bg-indigo-600 text-white rounded-br-sm whitespace-pre-wrap'
+                      ? 'bg-purple-600 text-white rounded-br-sm whitespace-pre-wrap'
                       : 'bg-zinc-800 text-zinc-100 rounded-bl-sm prose prose-sm prose-invert max-w-none',
                   ].join(' ')}
                 >
@@ -86,7 +86,7 @@ export default function ChatWindow({ messages, onSend, isDisabled, isSending }: 
             placeholder={isDisabled ? 'Upload a document first…' : 'Ask about the document…'}
             className={[
               'flex-1 rounded-xl bg-zinc-800 border border-zinc-700 px-4 py-2.5 text-sm text-zinc-100',
-              'placeholder:text-zinc-600 outline-none focus:border-indigo-500 transition-colors',
+              'placeholder:text-zinc-600 outline-none focus:border-purple-500 transition-colors',
               isDisabled ? 'opacity-50 cursor-not-allowed' : '',
             ].join(' ')}
           />
@@ -95,7 +95,7 @@ export default function ChatWindow({ messages, onSend, isDisabled, isSending }: 
             disabled={isDisabled || isSending || !input.trim()}
             className={[
               'rounded-xl px-4 py-2.5 text-sm font-medium transition-colors',
-              'bg-indigo-600 text-white hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed',
+              'bg-purple-600 text-white hover:bg-purple-500 disabled:opacity-40 disabled:cursor-not-allowed',
             ].join(' ')}
           >
             {isSending ? (
