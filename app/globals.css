@@ -2,26 +2,39 @@
 @plugin "@tailwindcss/typography";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #080c0a;
+  --foreground: #e7f5ed;
+  --panel: #0c1310;
+  --panel-strong: #0f1a14;
+  --panel-border: rgba(86, 167, 121, 0.18);
+  --accent: #5ee28c;
+  --accent-strong: #2ecf74;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-panel: var(--panel);
+  --color-panel-strong: var(--panel-strong);
+  --color-panel-border: var(--panel-border);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --font-sans: var(--font-space-grotesk);
+  --font-mono: var(--font-space-mono);
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(900px circle at 8% 8%, rgba(92, 216, 132, 0.18), transparent 55%),
+    radial-gradient(1100px circle at 85% 18%, rgba(120, 238, 150, 0.14), transparent 60%),
+    radial-gradient(700px circle at 50% 100%, rgba(56, 120, 86, 0.12), transparent 55%),
+    linear-gradient(180deg, #070a08 0%, #0a120e 45%, #070c09 100%);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  min-height: 100%;
+}
+
+.bg-grid {
+  background-image: radial-gradient(rgba(110, 220, 150, 0.16) 1px, transparent 0);
+  background-size: 28px 28px;
 }
