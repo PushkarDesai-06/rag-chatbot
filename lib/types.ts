@@ -17,10 +17,17 @@ export interface SourceChunk {
   score: number;
 }
 
+export interface WikipediaSource {
+  title: string;
+  url: string;
+}
+
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   sources?: SourceChunk[];
+  sourceType?: 'document' | 'wikipedia';
+  wikipedia?: WikipediaSource;
 }
 
 export interface StoredChat {

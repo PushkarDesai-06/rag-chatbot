@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import type { SourceChunk } from "@/lib/types";
+import type { SourceChunk, WikipediaSource } from "@/lib/types";
 import { useChats } from "./hooks/useChats";
 import Sidebar from "./components/Sidebar";
 import ChatWindow from "./components/ChatWindow";
@@ -100,6 +100,15 @@ export default function Home() {
         ? JSON.parse(atob(sourcesHeader))
         : [];
 
+      const sourceTypeHeader = res.headers.get("X-Source-Type");
+      const sourceType =
+        sourceTypeHeader === "wikipedia" ? "wikipedia" : "document";
+
+      const wikiHeader = res.headers.get("X-Wikipedia");
+      const wikipedia: WikipediaSource | undefined = wikiHeader
+        ? (JSON.parse(atob(wikiHeader)) as WikipediaSource)
+        : undefined;
+
       const reader = res.body?.getReader();
       const decoder = new TextDecoder();
       if (!reader) return;
@@ -112,7 +121,13 @@ export default function Home() {
         updateActiveChat({
           messages: [
             ...withUser,
-            { role: "assistant", content: accumulated, sources },
+            {
+              role: "assistant",
+              content: accumulated,
+              sources: sourceType === "wikipedia" ? [] : sources,
+              sourceType,
+              wikipedia,
+            },
           ],
         });
       }

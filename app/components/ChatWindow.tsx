@@ -60,7 +60,7 @@ export default function ChatWindow({
             </div>
             <div className="space-y-1">
               <p className="text-2xl sm:text-3xl font-semibold text-emerald-50">
-                Good Morning, Emily!
+                Good Morning!
               </p>
               <p className="text-lg sm:text-xl text-emerald-200/70">
                 How can I assist you?
@@ -109,6 +109,29 @@ export default function ChatWindow({
                     )}
                   </div>
                   {msg.role === "assistant" &&
+                    msg.sourceType === "wikipedia" &&
+                    msg.wikipedia && (
+                      <div className="mt-2 inline-flex items-start gap-2.5 rounded-xl bg-sky-950/40 border border-sky-500/20 px-3 py-2">
+                        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded bg-sky-500/20 text-[10px] font-bold text-sky-300">
+                          W
+                        </span>
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-xs text-sky-200/60">
+                            Not in document — sourced from Wikipedia
+                          </span>
+                          <a
+                            href={msg.wikipedia.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-sky-300 hover:text-sky-100 transition-colors"
+                          >
+                            {msg.wikipedia.title} ↗
+                          </a>
+                        </div>
+                      </div>
+                    )}
+                  {msg.role === "assistant" &&
+                    msg.sourceType !== "wikipedia" &&
                     msg.sources &&
                     msg.sources.length > 0 && (
                       <SourceChunks sources={msg.sources} />
@@ -233,20 +256,6 @@ export default function ChatWindow({
             )}
           </motion.button>
         </form>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-4 py-1.5 text-xs font-medium text-emerald-100/80 hover:border-emerald-400/40 hover:bg-emerald-400/15 transition"
-          >
-            Reasoning
-          </button>
-          <button
-            type="button"
-            className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-4 py-1.5 text-xs font-medium text-emerald-100/80 hover:border-emerald-400/40 hover:bg-emerald-400/15 transition"
-          >
-            Deep Research
-          </button>
-        </div>
       </div>
     </div>
   );
