@@ -154,14 +154,14 @@ export default function Home() {
         <div className="absolute inset-0 bg-grid opacity-[0.12]" />
       </div>
 
-      <div className="relative mx-auto flex min-h-screen max-w-350 flex-col px-4 p-6 sm:px-">
+      <div className="relative mx-auto flex h-screen max-w-350 flex-col overflow-hidden px-4 p-6 sm:px-">
         <motion.div
           layout
           transition={{ type: "spring", stiffness: 240, damping: 30 }}
-          className="mt-6 flex flex-1 items-stretch h-full"
+          className="mt-6 flex flex-1 items-stretch min-h-0"
         >
-          <motion.div layout className="flex-1 min-w-0">
-            <div className="flex h-full min-h-140 flex-col overflow-hidden rounded-4xl border border-emerald-500/15 bg-black/40 backdrop-blur-xl shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
+          <motion.div layout className="flex-1 min-w-0 min-h-0">
+            <div className="flex h-full flex-col overflow-hidden rounded-4xl border border-emerald-500/15 bg-black/40 backdrop-blur-xl shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
               <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-emerald-500/10">
                 <div className="flex items-center gap-3">
                   <div className="relative flex h-10 w-10 items-center justify-center rounded-full border border-emerald-400/50 bg-emerald-500/10">
@@ -265,7 +265,7 @@ export default function Home() {
             style={{
               pointerEvents: historyOpen && !isMobile ? "auto" : "none",
             }}
-            className="shrink-0 overflow-hidden"
+            className="shrink-0 overflow-hidden min-h-0"
           >
             <div className="w-80 h-full">
               <Sidebar

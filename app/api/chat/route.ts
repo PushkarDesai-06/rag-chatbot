@@ -8,7 +8,7 @@ import {
 } from "@/lib/rag/setup";
 
 // Cosine similarity below this triggers the Wikipedia fallback
-const RELEVANCE_THRESHOLD = 0.8;
+const RELEVANCE_THRESHOLD = 0.65;
 
 interface WikiResult {
   title: string;

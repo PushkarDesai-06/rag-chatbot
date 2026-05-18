@@ -41,9 +41,9 @@ export default function ChatWindow({
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col flex-1 min-h-0">
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 flex flex-col gap-4 min-h-0">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 flex flex-col gap-4 min-h-0 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-emerald-400/20 [&::-webkit-scrollbar-thumb:hover]:bg-emerald-400/40">
         {messages.length === 0 ? (
           <motion.div
             className="flex-1 flex flex-col items-center justify-center gap-4 text-center select-none"
