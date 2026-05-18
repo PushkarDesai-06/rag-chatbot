@@ -19,6 +19,14 @@ const messageVariants = {
   exit: { opacity: 0, y: -6, scale: 0.97 },
 };
 
+function getGreeting() {
+  const h = new Date().getHours();
+  if (h < 12) return "Good Morning!";
+  if (h < 17) return "Good Afternoon!";
+  if (h < 21) return "Good Evening!";
+  return "Back at it!";
+}
+
 export default function ChatWindow({
   messages,
   onSend,
@@ -60,7 +68,7 @@ export default function ChatWindow({
             </div>
             <div className="space-y-1">
               <p className="text-2xl sm:text-3xl font-semibold text-emerald-50">
-                Good Morning!
+                {getGreeting()}
               </p>
               <p className="text-lg sm:text-xl text-emerald-200/70">
                 How can I assist you?
