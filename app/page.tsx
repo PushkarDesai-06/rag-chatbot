@@ -71,6 +71,10 @@ export default function Home() {
     });
 
     try {
+      const history = baseMessages
+        .slice(-6)
+        .map(({ role, content }) => ({ role, content }));
+
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -78,6 +82,7 @@ export default function Home() {
           question,
           documentId: activeChat.doc.documentId,
           systemPrompt: systemPrompt.trim() || undefined,
+          history,
         }),
       });
 

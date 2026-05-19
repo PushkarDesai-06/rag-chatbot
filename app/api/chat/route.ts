@@ -7,13 +7,44 @@ import {
   getVectorStore,
 } from "@/lib/rag/setup";
 
-// Cosine similarity below this triggers the Wikipedia fallback
-const RELEVANCE_THRESHOLD = 0.65;
+const DONT_KNOW_PHRASE = "I don't know based on the document.";
 
 interface WikiResult {
   title: string;
   extract: string;
   url: string;
+}
+
+interface HistoryMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+async function reformulateQuery(
+  question: string,
+  history: HistoryMessage[],
+): Promise<string> {
+  if (history.length === 0) return question;
+
+  const historyText = history
+    .map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.content}`)
+    .join("\n");
+
+  const llm = getLLM();
+  const result = await llm.invoke([
+    {
+      role: "system",
+      content:
+        "Rewrite the follow-up question as a concise standalone Wikipedia search query using the conversation context. Output only the search query — no explanation, no punctuation at the end.",
+    },
+    {
+      role: "user",
+      content: `Conversation:\n${historyText}\n\nFollow-up: ${question}`,
+    },
+  ]);
+
+  const reformulated = (result.content as string).trim();
+  return reformulated || question;
 }
 
 async function searchWikipedia(query: string): Promise<WikiResult | null> {
@@ -48,14 +79,25 @@ async function searchWikipedia(query: string): Promise<WikiResult | null> {
   }
 }
 
+function makeTextStream(text: string): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(encoder.encode(text));
+      controller.close();
+    },
+  });
+}
+
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as {
       question?: string;
       documentId?: string;
       systemPrompt?: string;
+      history?: HistoryMessage[];
     };
-    const { question, documentId, systemPrompt } = body;
+    const { question, documentId, systemPrompt, history = [] } = body;
 
     if (!question?.trim())
       return Response.json({ error: "Question is required." }, { status: 400 });
@@ -83,60 +125,85 @@ export async function POST(request: Request) {
       );
     }
 
-    const maxScore = Math.max(...resultsWithScores.map(([, score]) => score));
-
     const sources = resultsWithScores.map(([doc, score]) => ({
       text: doc.pageContent.slice(0, 300),
       chunkIndex: (doc.metadata.chunkIndex as number) ?? 0,
       score,
     }));
 
-    let context: string;
-    let systemContent: string;
-    let wikiResult: WikiResult | null = null;
+    // --- Step 1: try to answer from document ---
+    const docContext = resultsWithScores
+      .map(([doc], i) => `[Excerpt ${i + 1}]:\n${doc.pageContent}`)
+      .join("\n\n");
 
-    if (maxScore < RELEVANCE_THRESHOLD) {
-      wikiResult = await searchWikipedia(question);
-    }
-
-    if (wikiResult) {
-      context = `[Wikipedia: ${wikiResult.title}]\n${wikiResult.extract}`;
-
-      const wikiBase = `You are a helpful assistant. The user's uploaded document does not contain relevant information for this question. You have retrieved the following from Wikipedia to help answer it.
-Answer the question based on the Wikipedia content below. Be concise and direct.
-${systemPrompt?.trim() ? `\n${systemPrompt.trim()}\n` : ""}
-Wikipedia content:
-{context}`;
-
-      systemContent = wikiBase;
-    } else {
-      context = resultsWithScores
-        .map(([doc], i) => `[Excerpt ${i + 1}]:\n${doc.pageContent}`)
-        .join("\n\n");
-
-      const baseSystem = `You are a document assistant. Answer questions solely based on the document excerpts provided below.
-If the information cannot be found in the excerpts, say exactly: "I don't know based on the document."
+    const baseSystem = `You are a document assistant. Answer questions solely based on the document excerpts provided below.
+If the information cannot be found in the excerpts, say exactly: "${DONT_KNOW_PHRASE}"
 Do not use any outside knowledge — only what is in the excerpts.
 Allow summarization and shortening if asked.
 
 Document excerpts:
 {context}`;
 
-      systemContent = systemPrompt?.trim()
-        ? `${systemPrompt.trim()}\n\n${baseSystem}`
-        : baseSystem;
-    }
+    const docSystemContent = systemPrompt?.trim()
+      ? `${systemPrompt.trim()}\n\n${baseSystem}`
+      : baseSystem;
 
-    const prompt = ChatPromptTemplate.fromMessages([
-      ["system", systemContent],
+    const docPrompt = ChatPromptTemplate.fromMessages([
+      ["system", docSystemContent],
       ["user", "{input}"],
     ]);
 
-    const chain = prompt.pipe(getLLM()).pipe(new StringOutputParser());
-    const langchainStream = await chain.stream({ input: question, context });
+    const docChain = docPrompt.pipe(getLLM()).pipe(new StringOutputParser());
+    const docAnswer = await docChain.invoke({ input: question, context: docContext });
+
+    // --- Step 2: if LLM doesn't know, fall back to Wikipedia ---
+    const isUnknown = docAnswer.trim().includes(DONT_KNOW_PHRASE);
+
+    if (!isUnknown) {
+      return new Response(makeTextStream(docAnswer), {
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "X-Sources": Buffer.from(JSON.stringify(sources)).toString("base64"),
+          "X-Source-Type": "document",
+        },
+      });
+    }
+
+    const searchQuery = await reformulateQuery(question, history);
+    const wikiResult = await searchWikipedia(searchQuery);
+
+    if (!wikiResult) {
+      // Nothing in Wikipedia either — surface a neutral fallback
+      return new Response(
+        makeTextStream("I couldn't find relevant information in the document or Wikipedia."),
+        {
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "X-Sources": Buffer.from(JSON.stringify(sources)).toString("base64"),
+            "X-Source-Type": "document",
+          },
+        },
+      );
+    }
+
+    const wikiContext = `[Wikipedia: ${wikiResult.title}]\n${wikiResult.extract}`;
+
+    const wikiSystemContent = `You are a helpful assistant. The user's uploaded document does not contain relevant information for this question. You have retrieved the following from Wikipedia to help answer it.
+Answer the question based on the Wikipedia content below. Be concise and direct.
+${systemPrompt?.trim() ? `\n${systemPrompt.trim()}\n` : ""}
+Wikipedia content:
+{context}`;
+
+    const wikiPrompt = ChatPromptTemplate.fromMessages([
+      ["system", wikiSystemContent],
+      ["user", "{input}"],
+    ]);
+
+    const wikiChain = wikiPrompt.pipe(getLLM()).pipe(new StringOutputParser());
+    const langchainStream = await wikiChain.stream({ input: question, context: wikiContext });
 
     const encoder = new TextEncoder();
-    const stream = new ReadableStream<Uint8Array>({
+    const wikiStream = new ReadableStream<Uint8Array>({
       async start(controller) {
         for await (const token of langchainStream) {
           if (token) controller.enqueue(encoder.encode(token));
@@ -145,19 +212,16 @@ Document excerpts:
       },
     });
 
-    const responseHeaders: Record<string, string> = {
-      "Content-Type": "text/plain; charset=utf-8",
-      "X-Sources": Buffer.from(JSON.stringify(sources)).toString("base64"),
-      "X-Source-Type": wikiResult ? "wikipedia" : "document",
-    };
-
-    if (wikiResult) {
-      responseHeaders["X-Wikipedia"] = Buffer.from(
-        JSON.stringify({ title: wikiResult.title, url: wikiResult.url }),
-      ).toString("base64");
-    }
-
-    return new Response(stream, { headers: responseHeaders });
+    return new Response(wikiStream, {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Sources": Buffer.from(JSON.stringify(sources)).toString("base64"),
+        "X-Source-Type": "wikipedia",
+        "X-Wikipedia": Buffer.from(
+          JSON.stringify({ title: wikiResult.title, url: wikiResult.url }),
+        ).toString("base64"),
+      },
+    });
   } catch (err) {
     console.error("[chat]", err);
     return Response.json(
